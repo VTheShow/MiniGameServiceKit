@@ -1,3 +1,5 @@
+using UnityEngine;
+
 public class MockSaveService : SaveServiceBase
 {
     protected override void SaveString(string key, string json) => PlayerPrefs.SetString(key, json);

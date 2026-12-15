@@ -62,9 +62,9 @@ public static class PlatformEntry
     public static bool ShowGameClub =>
         s_config == null || (s_config.showGameClub && (IsMockPlatform || IsWeChatPlatform));
 
-    /// <summary> 是否显示客服入口（微信客服，需在 ShareConfigSO 填 corpId/url） </summary>
+    /// <summary> 是否显示客服入口（微信：需在 ShareConfigSO 填 corpId/url；抖音：需在抖音后台绑定官方抖音号） </summary>
     public static bool ShowCustomerService =>
-        s_config == null || (s_config.showCustomerService && (IsMockPlatform || IsWeChatPlatform));
+        s_config == null || (s_config.showCustomerService && (IsMockPlatform || IsWeChatPlatform || IsByteDancePlatform));
 
     /// <summary> 是否显示关注官方号入口（抖音） </summary>
     public static bool ShowFollowAccount =>

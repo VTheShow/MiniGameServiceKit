@@ -1,0 +1,2 @@
+public class DouYinInitializer : StarkSdkInitializerBase { }
+

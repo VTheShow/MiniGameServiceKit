@@ -1,0 +1,26 @@
+{
+    "name": "com.vts.minigameservicekit.Tests.PlatformDouYin",
+    "rootNamespace": "",
+    "references": [
+        "com.vts.minigameservicekit",
+        "com.vts.minigameservicekit.douyin",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "MINIGAME_SUBPLATFORM_DOUYIN"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
