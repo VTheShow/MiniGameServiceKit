@@ -35,6 +35,9 @@ public class InterstitialAdService
     /// <summary> 当前是否允许展示插屏（免广告状态下为 false） </summary>
     public bool AdsAllowed => !(m_isAdFree != null && m_isAdFree());
 
+    /// <summary> 仅供测试注入：替代实际平台插屏展示调用，生产代码不要设置 </summary>
+    internal Action InterstitialPresenter { get; set; }
+
     /// <summary>
     /// 关卡结算（回主页）时调用：满足频控则自动展示插屏。
     /// 判定顺序：自动插屏开关 → 免广告 → 免打扰关卡 → 关卡间隔 → 时间间隔。
@@ -75,7 +78,14 @@ public class InterstitialAdService
         state.lastUtcTicks = DateTime.UtcNow.Ticks;
         SaveState(state);
 
-        PlatformServices.AdService.ShowInterstitialAd(null);
+        if (InterstitialPresenter != null)
+        {
+            InterstitialPresenter();
+        }
+        else
+        {
+            PlatformServices.AdService.ShowInterstitialAd(null);
+        }
         Debug.Log($"[InterstitialAd] 自动展示插屏（第 {levelId} 关结算）");
         return true;
     }

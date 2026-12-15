@@ -24,8 +24,8 @@ public class PlatformEntryConfigSO : ScriptableObject
     [Tooltip("从屏幕顶部向下的偏移；需避开微信右上角胶囊按钮（建议 ≥ 150）")]
     public int gameClubTopOffset = 170;
 
-    [KitInspectorLabel("显示客服入口(微信)")]
-    [Tooltip("需在 ShareConfigSO 配置微信客服参数")]
+    [KitInspectorLabel("显示客服入口")]
+    [Tooltip("微信：需在 ShareConfigSO 配置微信客服参数；抖音：需在抖音后台绑定官方抖音号（IM 客服，用户需已登录）")]
     public bool showCustomerService = false;
 
     [KitInspectorLabel("显示关注抖音号入口(抖音)")]

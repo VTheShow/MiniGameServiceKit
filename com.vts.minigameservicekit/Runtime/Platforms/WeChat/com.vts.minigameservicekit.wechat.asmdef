@@ -1,0 +1,20 @@
+{
+    "name": "com.vts.minigameservicekit.wechat",
+    "rootNamespace": "",
+    "references": [
+        "com.vts.minigameservicekit",
+        "Wx",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "MINIGAME_SUBPLATFORM_WEIXIN"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

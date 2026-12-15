@@ -1,0 +1,21 @@
+{
+    "name": "com.vts.minigameservicekit.douyin",
+    "rootNamespace": "",
+    "references": [
+        "com.vts.minigameservicekit",
+        "com.bytedance.ttsdk.ref",
+        "TTLitJson",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "MINIGAME_SUBPLATFORM_DOUYIN"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

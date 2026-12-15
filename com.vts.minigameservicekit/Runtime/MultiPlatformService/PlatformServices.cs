@@ -15,12 +15,13 @@ namespace VTS.MiniGameService
     }
 
     /// <summary>
-    /// 平台服务入口（静态服务定位器 + 组装根）
-    /// 职责：按编译宏创建各平台实现（CreateServices）、对外提供全局单例访问（AdService 等）、记录初始化状态。
-    /// 当前接入平台：编辑器(Mock) / 微信小游戏(MINIGAME_SUBPLATFORM_WEIXIN) / 抖音小游戏(MINIGAME_SUBPLATFORM_DOUYIN)
-    /// 抖音实现共用同一套 StarkSDK 公共实现（Implementations/Shared）；
-    /// 接入新平台时：实现各服务子类（包对应平台宏）→ 在此处添加分支。
-    /// 注意：每个分支引用的类都必须在该宏下可编译，切平台前先跑一次对应宏的编译。
+    /// 平台服务入口（静态服务定位器 + 组装根）。
+    /// 程序集划分（defineConstraints 绑定团结子平台宏，未激活的子平台程序集完全不参与编译）：
+    /// - Core（本程序集）：接口、Mock、配置、PlatformServices 与纯逻辑；
+    /// - 微信实现：com.vts.minigameservicekit.wechat（MINIGAME_SUBPLATFORM_WEIXIN，内藏 Wx 引用）；
+    /// - 抖音实现：com.vts.minigameservicekit.douyin（MINIGAME_SUBPLATFORM_DOUYIN，内藏 StarkSDK 引用）。
+    /// Core 不静态引用平台程序集：按宏用反射创建平台 Provider（WeChatPlatformProvider / DouYinPlatformProvider），
+    /// 编辑器始终走 Mock；平台程序集缺失时记录错误并降级 Mock。
     ///
     /// 健壮性约定（商业底线：SDK 失败不阻塞游戏）：
     /// - 初始化由游戏启动流程驱动：成功调 CreateServices()，重试耗尽调 FallbackToMock() 降级；
@@ -49,6 +50,9 @@ namespace VTS.MiniGameService
         public static LifecycleServiceBase LifecycleService => m_lifecycleService ??= new MockLifecycleService();
         public static IComplianceService ComplianceService => m_complianceService ??= new MockComplianceService();
         public static InterstitialAdService InterstitialAdService => m_interstitialAdService ??= new InterstitialAdService();
+        public static IUpdateService UpdateService => m_updateService ??= new MockUpdateService();
+        public static ISubscribeService SubscribeService => m_subscribeService ??= new MockSubscribeService();
+        public static ILeaderboardService LeaderboardService => m_leaderboardService ??= new MockLeaderboardService();
 
         private static AdServiceBase m_adService;
         private static ISaveService m_saveService;
@@ -59,22 +63,57 @@ namespace VTS.MiniGameService
         private static LifecycleServiceBase m_lifecycleService;
         private static IComplianceService m_complianceService;
         private static InterstitialAdService m_interstitialAdService;
+        private static IUpdateService m_updateService;
+        private static ISubscribeService m_subscribeService;
+        private static ILeaderboardService m_leaderboardService;
+
+        private static readonly IPlatformProvider s_provider;
 
         static PlatformServices()
         {
+            s_provider = ResolveProvider();
+            SdkInitializer = s_provider.CreateSdkInitializer();
+        }
+
+        /// <summary>
+        /// 选择当前平台提供者：
+        /// 编辑器/普通构建优先 Mock（保持历史行为）；团结子平台激活时对应宏已定义，按宏反射加载平台程序集里的 Provider。
+        /// </summary>
+        private static IPlatformProvider ResolveProvider()
+        {
 #if UNITY_EDITOR
-            SdkInitializer = new MockInitializer();
             Debug.Log("编辑器/模拟器平台初始化");
+            return new MockPlatformProvider();
 #elif MINIGAME_SUBPLATFORM_WEIXIN
-            SdkInitializer = new WeChatInitializer();
             Debug.Log("微信小游戏平台初始化");
+            return LoadPlatformProvider("WeChatPlatformProvider", "com.vts.minigameservicekit.wechat");
 #elif MINIGAME_SUBPLATFORM_DOUYIN
-            SdkInitializer = new DouYinInitializer();
             Debug.Log("抖音小游戏平台初始化");
+            return LoadPlatformProvider("DouYinPlatformProvider", "com.vts.minigameservicekit.douyin");
 #else
-            SdkInitializer = new MockInitializer();
             Debug.Log("非小游戏平台，使用模拟初始化");
+            return new MockPlatformProvider();
 #endif
+        }
+
+        private static IPlatformProvider LoadPlatformProvider(string typeName, string assemblyName)
+        {
+            try
+            {
+                // 程序集限定名查找：平台程序集由 defineConstraints 决定是否存在，Core 不在编译期引用它；
+                // IL2CPP 裁剪由平台目录下的 link.xml 保护
+                var type = Type.GetType(typeName + ", " + assemblyName, throwOnError: false);
+                if (type != null && Activator.CreateInstance(type, nonPublic: true) is IPlatformProvider provider)
+                {
+                    return provider;
+                }
+                Debug.LogError($"[PlatformServices] 未找到平台实现 {typeName}（程序集 {assemblyName}），降级为 Mock 服务");
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[PlatformServices] 加载平台实现 {assemblyName} 失败，降级为 Mock 服务: {e.Message}");
+            }
+            return new MockPlatformProvider();
         }
 
         /// <summary>
@@ -142,45 +181,19 @@ namespace VTS.MiniGameService
                                        PlatformEntryConfigSO entryConfig = null,
                                        InterstitialPolicySO interstitialPolicy = null)
         {
-#if UNITY_EDITOR
-            //编辑器或PC端，使用模拟实现
-            m_adService         = new MockAdService();
-            m_saveService       = new MockSaveService();
-            m_authService       = new MockAuthService();
-            m_socialService     = new MockSocialService();
-            m_paymentService    = new MockPaymentService();
-            m_utilityService    = new MockUtilityService();
-            m_lifecycleService  = new MockLifecycleService();
-            m_complianceService = new MockComplianceService();
-#elif MINIGAME_SUBPLATFORM_WEIXIN
-            m_adService         = new WeChatAdService();
-            m_saveService       = new WeChatSaveService();
-            m_authService       = new WeChatAuthService();
-            m_socialService     = new WeChatSocialService();
-            m_paymentService    = new WeChatPaymentService();
-            m_utilityService    = new WeChatUtilityService();
-            m_lifecycleService  = new WeChatLifecycleService();
-            m_complianceService = new WeChatComplianceService();
-#elif MINIGAME_SUBPLATFORM_DOUYIN
-            m_adService         = new DouYinAdService();
-            m_saveService       = new DouYinSaveService();
-            m_authService       = new DouYinAuthService();
-            m_socialService     = new DouYinSocialService();
-            m_paymentService    = new DouYinPaymentService();
-            m_utilityService    = new DouYinUtilityService();
-            m_lifecycleService  = new DouYinLifecycleService();
-            m_complianceService = new DouYinComplianceService();
-#else
-            //非编辑器且非小游戏平台的其他构建，退化为模拟实现
-            m_adService         = new MockAdService();
-            m_saveService       = new MockSaveService();
-            m_authService       = new MockAuthService();
-            m_socialService     = new MockSocialService();
-            m_paymentService    = new MockPaymentService();
-            m_utilityService    = new MockUtilityService();
-            m_lifecycleService  = new MockLifecycleService();
-            m_complianceService = new MockComplianceService();
-#endif
+            var provider = s_provider ?? new MockPlatformProvider();
+            m_adService          = provider.CreateAdService();
+            m_saveService        = provider.CreateSaveService();
+            m_authService        = provider.CreateAuthService();
+            m_socialService      = provider.CreateSocialService();
+            m_paymentService     = provider.CreatePaymentService();
+            m_utilityService     = provider.CreateUtilityService();
+            m_lifecycleService   = provider.CreateLifecycleService();
+            m_complianceService  = provider.CreateComplianceService();
+            m_updateService      = provider.CreateUpdateService();
+            m_subscribeService   = provider.CreateSubscribeService();
+            m_leaderboardService = provider.CreateLeaderboardService();
+
             // 配置注入（创建之后、对外可用之前）：由工厂统一完成，调用方无需逐服务 Configure
             if (adConfig != null)
             {
@@ -211,14 +224,18 @@ namespace VTS.MiniGameService
         /// </summary>
         public static void FallbackToMock()
         {
-            m_adService         = new MockAdService();
-            m_saveService       = new MockSaveService();
-            m_authService       = new MockAuthService();
-            m_socialService     = new MockSocialService();
-            m_paymentService    = new MockPaymentService();
-            m_utilityService    = new MockUtilityService();
-            m_lifecycleService  = new MockLifecycleService();
-            m_complianceService = new MockComplianceService();
+            var mock = new MockPlatformProvider();
+            m_adService          = mock.CreateAdService();
+            m_saveService        = mock.CreateSaveService();
+            m_authService        = mock.CreateAuthService();
+            m_socialService      = mock.CreateSocialService();
+            m_paymentService     = mock.CreatePaymentService();
+            m_utilityService     = mock.CreateUtilityService();
+            m_lifecycleService   = mock.CreateLifecycleService();
+            m_complianceService  = mock.CreateComplianceService();
+            m_updateService      = mock.CreateUpdateService();
+            m_subscribeService   = mock.CreateSubscribeService();
+            m_leaderboardService = mock.CreateLeaderboardService();
             InitState = EPlatformInitState.FallbackMock;
             Debug.LogWarning("[PlatformService] 已降级为 Mock 平台服务（SDK 初始化失败），平台功能不可用但游戏可玩");
         }

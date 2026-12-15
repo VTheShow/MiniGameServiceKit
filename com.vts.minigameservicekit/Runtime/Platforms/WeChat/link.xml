@@ -1,0 +1,4 @@
+<linker>
+  <!-- Core 通过反射按程序集名创建 WeChatPlatformProvider，需要整程序集保留防止 IL2CPP 裁剪 -->
+  <assembly fullname="com.vts.minigameservicekit.wechat" preserve="all" />
+</linker>
