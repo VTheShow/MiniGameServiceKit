@@ -14,10 +14,10 @@
 Package Manager → Add package from git URL 粘贴：
 
 ```
-https://github.com/VTheShow/MiniGameServiceKit.git?path=/com.vts.minigameservicekit#v0.2.0
+https://github.com/VTheShow/MiniGameServiceKit.git?path=/com.vts.minigameservicekit#v0.2.1
 ```
 
-固定 v0.2.0 版本，推荐生产工程使用。要跟随最新开发版可把末尾的 `#v0.2.0` 换成 `#main`，但后续提交可能影响兼容性，不推荐用于已上线工程。
+固定 v0.2.1 版本，推荐生产工程使用。要跟随最新开发版可把末尾的 `#v0.2.1` 换成 `#main`，但后续提交可能影响兼容性，不推荐用于已上线工程。
 
 包在仓库子目录 `com.vts.minigameservicekit/` 下，`?path=/com.vts.minigameservicekit` 不能省——省略后 UPM 会到仓库根目录找 `package.json` 并报错。
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-17)
+
+- 修复 v0.2.0 小游戏构建（IL2CPP 托管代码裁剪）下平台实现被裁掉、运行时降级 Mock 的问题：`com.vts.minigameservicekit.wechat` 与 `com.vts.minigameservicekit.douyin` 的 `AssemblyInfo.cs` 增加 `[assembly: UnityEngine.Scripting.AlwaysLinkAssembly]`，确保 Core 通过反射加载的 `WeChatPlatformProvider` / `DouYinPlatformProvider` 所在程序集始终参与裁剪并保留（否则真机/开发者工具运行时会输出 `[PlatformServices] 未找到平台实现 ... 降级为 Mock 服务`，广告/支付/登录等全部退化为 Mock）
+
 ## 0.2.0 (2026-12-16)
 
 - 新增版本更新服务 `IUpdateService`（`PlatformServices.UpdateService`）：`CheckUpdate(onComplete, autoApply)` / `ApplyUpdate` / `IsUpdateReady`；微信 `WX.GetUpdateManager`，抖音 `TT.GetUpdateManager`（TTSDK 6.0.8+）

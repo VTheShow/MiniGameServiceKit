@@ -1,6 +1,6 @@
 {
   "name": "com.vts.minigameservicekit",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "displayName": "MiniGame Service Kit",
   "description": "多平台小游戏 SDK 工具\n统一接口 + 条件编译工厂 + Mock 兜底，覆盖广告/内购支付/登录/存档/合规(隐私+实名)/分享社交(游戏圈/客服/关注)/版本更新/订阅消息/排行榜/启动参数与系统事件，附支付下单云函数示例与全套文档。平台 SDK（微信转换SDK/StarkSDK）由各游戏工程按需安装。",
   "unity": "2022.3",
